@@ -199,9 +199,9 @@ class LAFItem(TypedDict):
 
 class ArchivedLAFItem(LAFItem):
     found: bool
-    archived: str
-    name: str
-    email: EmailStr
+    archived: bool
+    name: str | None
+    email: EmailStr | None
     returned: str
 
 
