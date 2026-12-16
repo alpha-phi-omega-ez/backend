@@ -135,8 +135,16 @@ async def laf_helper(request: Request, laf: dict) -> LAFItem:
     }
 
 
+def _format_date(value: datetime | str | None) -> str:
+    if not value:
+        return ""
+    if isinstance(value, datetime):
+        return value.strftime("%m/%d/%Y")
+    return f"{value[5:7]}/{value[8:]}/{value[:4]}"
+
+
 async def laf_archived_helper(request: Request, laf: dict) -> ArchivedLAFItem:
-    returned_date = laf["returned"]
+    returned_date = laf.get("returned")
     date = laf["date"]
     laf_type = await get_type_from_id(request, laf["type_id"])
 
@@ -149,9 +157,9 @@ async def laf_archived_helper(request: Request, laf: dict) -> ArchivedLAFItem:
         "description": laf["description"],
         "found": laf["found"],
         "archived": laf["archived"],
-        "name": laf["name"],
-        "email": laf["email"],
-        "returned": f"{returned_date[5:7]}/{returned_date[8:]}/{returned_date[:4]}",
+        "name": laf.get("name") or None,
+        "email": laf.get("email") or None,
+        "returned": _format_date(returned_date),
     }
 
 
