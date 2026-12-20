@@ -156,7 +156,6 @@ async def laf_archived_helper(request: Request, laf: dict) -> ArchivedLAFItem:
         "date": f"{date[5:7]}/{date[8:]}/{date[:4]}",
         "description": laf["description"],
         "found": laf["found"],
-        "archived": laf["archived"],
         "name": laf.get("name") or None,
         "email": laf.get("email") or None,
         "returned": _format_date(returned_date),
@@ -281,7 +280,10 @@ laf_item_query_mapping = {
 
 # Retrieve all relevant laf items from the database
 async def retrieve_laf_items(
-    request: Request, laf_query_data: dict, archived: bool = False
+    request: Request,
+    laf_query_data: dict,
+    archived: bool = False,
+    export_all: bool = False,
 ) -> list:
     laf_items_collection = request.app.state.mongo_database.get_collection("laf_items")
     query: dict[str, Union[bool, dict, ObjectId, str, int]] = {"archived": archived}
@@ -303,20 +305,27 @@ async def retrieve_laf_items(
             query.update(description_prefilter)
 
     db_limit = (
-        DESCRIPTION_SEARCH_CANDIDATE_LIMIT
-        if description_query and not laf_query_data["id"]
-        else DESCRIPTION_SEARCH_RESULT_LIMIT
+        None
+        if export_all
+        else (
+            DESCRIPTION_SEARCH_CANDIDATE_LIMIT
+            if description_query and not laf_query_data["id"]
+            else DESCRIPTION_SEARCH_RESULT_LIMIT
+        )
     )
 
     laf_item_docs = []
-    async for laf_item in (
-        laf_items_collection.find(query).sort("date", -1).limit(db_limit)
-    ):
+    cursor = laf_items_collection.find(query).sort("date", -1)
+    if db_limit is not None:
+        cursor = cursor.limit(db_limit)
+    async for laf_item in cursor:
         laf_item_docs.append(laf_item)
 
     if description_query and not laf_query_data["id"]:
         laf_item_docs = await rank_by_description_async(
-            laf_item_docs, description_query
+            laf_item_docs,
+            description_query,
+            limit=None if export_all else DESCRIPTION_SEARCH_RESULT_LIMIT,
         )
 
     laf_items = []

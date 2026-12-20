@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from server.database import laf as laf_module
-from server.models.laf import ArchivedLAFItemsResponse
+from server.models.laf import ArchivedLAFItem, ArchivedLAFItemsResponse
 
 
 def _laf_doc(**overrides: object) -> dict:
@@ -98,7 +98,12 @@ def test_archived_laf_response_accepts_archived_records(
     )
     item = response.data[0]
 
-    assert item["archived"] is True
     assert item["name"] == expected_name
     assert item["email"] == expected_email
     assert item["returned"] == expected_returned
+
+
+def test_archived_helper_emits_all_model_fields() -> None:
+    result = _run_archived_helper(_laf_doc())
+
+    assert set(result) == set(ArchivedLAFItem.__annotations__)
