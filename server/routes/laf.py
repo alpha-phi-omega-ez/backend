@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Optional, Tuple
 
 from fastapi import (
@@ -36,7 +35,7 @@ from server.database.laf import (
     update_lost_report_item,
 )
 from server.helpers.auth import required_auth, simple_auth_check
-from server.helpers.laf_csv import build_laf_items_csv
+from server.helpers.laf_csv import build_laf_csv_filename, build_laf_items_csv
 from server.helpers.sanitize import sanitize_text
 from server.models.common import (
     BoolResponse,
@@ -267,7 +266,7 @@ async def get_laf_items_csv(
         export_all=True,
     )
     csv_content = build_laf_items_csv(laf_items)
-    filename = f"archived-laf-items-{datetime.now():%Y-%m-%d}.csv"
+    filename = build_laf_csv_filename(type, location)
     return Response(
         content=csv_content,
         media_type="text/csv",

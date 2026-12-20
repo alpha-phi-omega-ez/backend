@@ -7,7 +7,11 @@ from io import StringIO
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from server.database import laf as laf_module
-from server.helpers.laf_csv import LAF_CSV_HEADERS, build_laf_items_csv
+from server.helpers.laf_csv import (
+    LAF_CSV_HEADERS,
+    build_laf_csv_filename,
+    build_laf_items_csv,
+)
 from server.routes import laf as laf_routes
 
 
@@ -177,6 +181,48 @@ def test_build_laf_items_csv_headers_and_values() -> None:
     assert rows[2][0] == "O2"
     assert rows[2][5] == "No"
     assert rows[2][6:9] == ["", "", ""]
+
+
+def test_build_laf_csv_filename_includes_filters() -> None:
+    filename = build_laf_csv_filename("Water Bottle", ["Library", "DCC"])
+
+    assert re.match(
+        r"archived-laf-items-water-bottle-library-dcc-\d{4}-\d{2}-\d{2}\.csv",
+        filename,
+    )
+
+
+def test_build_laf_csv_filename_without_filters() -> None:
+    filename = build_laf_csv_filename(None, None)
+
+    assert re.match(r"^archived-laf-items-\d{4}-\d{2}-\d{2}\.csv$", filename)
+
+
+def test_build_laf_csv_filename_sanitizes_and_skips_empty() -> None:
+    filename = build_laf_csv_filename("Health & Safety!", ["", "  "])
+
+    assert "health-safety" in filename
+    assert not filename.startswith("archived-laf-items-archived")
+
+
+def test_build_laf_csv_filename_drops_locations_past_three() -> None:
+    filename = build_laf_csv_filename(None, ["A", "B", "C", "D"])
+
+    assert re.match(r"^archived-laf-items-\d{4}-\d{2}-\d{2}\.csv$", filename)
+
+
+def test_build_laf_csv_filename_drops_locations_over_100_chars() -> None:
+    locations = ["a" * 40, "b" * 40, "c" * 40]
+
+    filename = build_laf_csv_filename(None, locations)
+
+    assert re.match(r"^archived-laf-items-\d{4}-\d{2}-\d{2}\.csv$", filename)
+
+
+def test_build_laf_csv_filename_keeps_three_short_locations() -> None:
+    filename = build_laf_csv_filename(None, ["A", "B", "C"])
+
+    assert re.match(r"^archived-laf-items-a-b-c-\d{4}-\d{2}-\d{2}\.csv$", filename)
 
 
 def test_build_laf_items_csv_quotes_special_characters() -> None:
