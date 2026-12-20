@@ -1,6 +1,16 @@
+from datetime import datetime
 from typing import Optional, Tuple
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
+from fastapi import (
+    APIRouter,
+    Body,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from fastapi.encoders import jsonable_encoder
 from pydantic import EmailStr
 
@@ -26,6 +36,7 @@ from server.database.laf import (
     update_lost_report_item,
 )
 from server.helpers.auth import required_auth, simple_auth_check
+from server.helpers.laf_csv import build_laf_items_csv
 from server.helpers.sanitize import sanitize_text
 from server.models.common import (
     BoolResponse,
@@ -173,6 +184,29 @@ async def new_laf_item(
     return LAFItemResponse(data=new_laf_item, message="LAF added successfully")
 
 
+def _build_laf_filters(
+    date: Optional[DateString],
+    dateFilter: Optional[DateFilter],
+    location: Optional[list[str]],
+    description: Optional[DescriptionFilter],
+    type: Optional[TypeFilter],
+    id: Optional[int],
+) -> dict:
+    sanitized_locations = (
+        [sanitize_text(x, max_len=LOCATION_MAX_LEN) for x in location]
+        if location is not None
+        else None
+    )
+    return {
+        "date": date,
+        "dateFilter": dateFilter,
+        "location": sanitized_locations,
+        "description": description,
+        "type": type,
+        "id": id,
+    }
+
+
 @router.get(
     "/items/",
     response_description="Filter for LAF items",
@@ -193,19 +227,9 @@ async def get_laf_items(
     id: Optional[int] = Query(None, description="ID of the item", ge=1),
     auth: dict = Depends(required_auth),
 ) -> LAFItemsResponse | ArchivedLAFItemsResponse:
-    sanitized_locations = (
-        [sanitize_text(x, max_len=LOCATION_MAX_LEN) for x in location]
-        if location is not None
-        else None
+    dict_laf_filters = _build_laf_filters(
+        date, dateFilter, location, description, type, id
     )
-    dict_laf_filters = {
-        "date": date,
-        "dateFilter": dateFilter,
-        "location": sanitized_locations,
-        "description": description,
-        "type": type,
-        "id": id,
-    }
 
     laf_items = await retrieve_laf_items(request, dict_laf_filters, archived)
     if archived:
@@ -213,6 +237,42 @@ async def get_laf_items(
             data=laf_items, message="Retrieved Archived LAF items"
         )
     return LAFItemsResponse(data=laf_items, message="Retrieved LAF items")
+
+
+@router.get(
+    "/items/csv/",
+    response_description="Export all matching archived LAF items as CSV",
+)
+async def get_laf_items_csv(
+    request: Request,
+    date: Optional[DateString] = Query(None, description="Date of the item"),
+    dateFilter: Optional[DateFilter] = Query(None, description="Filter for date"),
+    location: Optional[list[str]] = Query(
+        None, description="List of possible locations"
+    ),
+    description: Optional[DescriptionFilter] = Query(
+        None, description="Description of the item"
+    ),
+    type: Optional[TypeFilter] = Query(None, description="Type of the item"),
+    id: Optional[int] = Query(None, description="ID of the item", ge=1),
+    auth: dict = Depends(required_auth),
+) -> Response:
+    dict_laf_filters = _build_laf_filters(
+        date, dateFilter, location, description, type, id
+    )
+    laf_items = await retrieve_laf_items(
+        request,
+        dict_laf_filters,
+        archived=True,
+        export_all=True,
+    )
+    csv_content = build_laf_items_csv(laf_items)
+    filename = f"archived-laf-items-{datetime.now():%Y-%m-%d}.csv"
+    return Response(
+        content=csv_content,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get(

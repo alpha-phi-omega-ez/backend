@@ -126,6 +126,7 @@ def rank_by_description(
     items: list[dict[str, Any]],
     description_query: str,
     description_field: str = "description",
+    limit: int | None = DESCRIPTION_SEARCH_RESULT_LIMIT,
 ) -> list[dict[str, Any]]:
     normalized_query = normalize_search_text(description_query)
     if not normalized_query:
@@ -146,7 +147,9 @@ def rank_by_description(
         ),
         reverse=True,
     )
-    return [item for _, item in ranked_items[:DESCRIPTION_SEARCH_RESULT_LIMIT]]
+    if limit is None:
+        return [item for _, item in ranked_items]
+    return [item for _, item in ranked_items[:limit]]
 
 
 def _prefilter_regex_alternates(normalized_query: str) -> list[str]:
@@ -176,7 +179,8 @@ async def rank_by_description_async(
     items: list[dict[str, Any]],
     description_query: str,
     description_field: str = "description",
+    limit: int | None = DESCRIPTION_SEARCH_RESULT_LIMIT,
 ) -> list[dict[str, Any]]:
     return await to_thread(
-        rank_by_description, items, description_query, description_field
+        rank_by_description, items, description_query, description_field, limit
     )
