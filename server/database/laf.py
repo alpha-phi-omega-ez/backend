@@ -156,7 +156,6 @@ async def laf_archived_helper(request: Request, laf: dict) -> ArchivedLAFItem:
         "date": f"{date[5:7]}/{date[8:]}/{date[:4]}",
         "description": laf["description"],
         "found": laf["found"],
-        "archived": laf["archived"],
         "name": laf.get("name") or None,
         "email": laf.get("email") or None,
         "returned": _format_date(returned_date),

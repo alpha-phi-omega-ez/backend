@@ -98,7 +98,6 @@ def test_archived_laf_response_accepts_archived_records(
     )
     item = response.data[0]
 
-    assert item["archived"] is True
     assert item["name"] == expected_name
     assert item["email"] == expected_email
     assert item["returned"] == expected_returned

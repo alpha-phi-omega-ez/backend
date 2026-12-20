@@ -137,7 +137,6 @@ def _csv_item(**overrides: object) -> dict:
         "date": "12/01/2026",
         "description": "Blue umbrella",
         "found": True,
-        "archived": True,
         "name": "Test User",
         "email": "test@example.com",
         "returned": "12/16/2026",
@@ -154,7 +153,6 @@ def test_build_laf_items_csv_headers_and_values() -> None:
                 id=2,
                 display_id="O2",
                 found=False,
-                archived=False,
                 name=None,
                 email=None,
                 returned="",
@@ -172,15 +170,13 @@ def test_build_laf_items_csv_headers_and_values() -> None:
         "Blue umbrella",
         "12/01/2026",
         "Yes",
-        "Yes",
         "Test User",
         "test@example.com",
         "12/16/2026",
     ]
     assert rows[2][0] == "O2"
     assert rows[2][5] == "No"
-    assert rows[2][6] == "No"
-    assert rows[2][7:10] == ["", "", ""]
+    assert rows[2][6:9] == ["", "", ""]
 
 
 def test_build_laf_items_csv_quotes_special_characters() -> None:
